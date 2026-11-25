@@ -14,6 +14,16 @@ Documents live in `documentation/` with Mermaid embedded directly in the `.md` f
 
 All documentation filenames must be lowercase. Service/API flow documents end in `-flowchart.md`; dependency architecture documentation is always `microservice-dependencies.md`, the exception to that suffix rule. `documentation/` is relative to the repository root.
 
+## Audience
+
+Write for QA, business analysts (BAs), and architects. Readers should understand the service's purpose, flow, decisions, success and failure outcomes, and dependency responsibilities without needing low-level developer knowledge.
+
+- Use plain language and explain necessary technical terms or acronyms.
+- Describe what happens and its observable consequences, not classes, methods, stream operators, internal types, or SDK mechanics.
+- Retain behavior that matters for testing and architecture, such as operation ordering, retries, message deletion, and partial completion. Explain these outcomes without implementation jargon.
+- Keep dependency documentation at system-context level with concise role descriptions. Omit configuration examples, buffer sizes, library versions, deployment commands, and other low-level developer detail unless explicitly requested.
+- Use Implementation references for traceability rather than copying source-level detail into the narrative. Deep code investigation is required for accuracy, but its detail does not all belong in the published documentation.
+
 ## 1. Trace from code, not memory
 
 Run `git status --short` and read the existing documents. Preserve unrelated edits. For maintenance, inspect the requested changes and trace affected callers, helpers, and tests; ask for the comparison base if unclear.
@@ -74,7 +84,7 @@ Never reproduce credentials, key digests, private payloads, account identifiers,
 2. Preview diagrams when a compatible renderer is available. Check label readability, phase boundaries, and crossing edges.
 3. If validation or preview is unavailable, requires sign-in, or fails, report the limitation explicitly. Do not claim a successful validation or install tooling without approval.
 4. Check Markdown fences, lowercase filenames, relative implementation links, and the presence of requested success, error, and dependency views. No standalone source comparison is needed for embedded-only documentation.
-5. Review diagrams and adjacent text against the traced implementation, including cleanup failures, parallel work, partial persistence, and error logging. Remove contradictory claims in the sections being updated.
+5. Review diagrams and adjacent text against the traced implementation, including cleanup failures, parallel work, partial persistence, and error logging. Remove contradictory claims in the sections being updated. Check that QA, BAs, and architects can understand the flows and outcomes without low-level developer knowledge.
 6. Run `scripts/check-documentation.sh`, then `git diff --check` and review the final diff. The script checks structure and links, not Mermaid syntax or implementation correctness. Documentation-only changes do not require Scala builds or application tests; code changes still require their normal targeted validation.
 7. Summarize changed documents and checks, with any unresolved evidence or validation limitations. Do not commit unless requested.
 
