@@ -240,3 +240,14 @@ sbt it:test
 # Format checking
 sbt scalafmtCheckAll it:scalafmtCheckAll
 ```
+
+## Implementation references
+
+- [Processor pipeline](../src/main/scala/uk/gov/hmrc/nonrep/attachment/service/Processor.scala)
+- [SQS parsing and acknowledgement](../src/main/scala/uk/gov/hmrc/nonrep/attachment/service/Queue.scala)
+- [S3 download and cleanup](../src/main/scala/uk/gov/hmrc/nonrep/attachment/service/Storage.scala)
+- [Bundle processing](../src/main/scala/uk/gov/hmrc/nonrep/attachment/service/Bundle.scala)
+- [Signing](../src/main/scala/uk/gov/hmrc/nonrep/attachment/service/Sign.scala)
+- [Archive upload](../src/main/scala/uk/gov/hmrc/nonrep/attachment/service/Glacier.scala)
+- [Metastore update](../src/main/scala/uk/gov/hmrc/nonrep/attachment/service/Update.scala)
+- [Application sink](../src/main/scala/uk/gov/hmrc/nonrep/attachment/server/NonrepMicroservice.scala)

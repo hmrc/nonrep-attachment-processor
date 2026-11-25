@@ -7,7 +7,7 @@ The **Attachment Processor** is a critical component within the Non-Repudiation 
 ## Architecture Diagram
 
 ```mermaid
-flowchart TB
+flowchart LR
     subgraph MQ["Message Queue"]
         SQS["AWS SQS<br/>(Attachment Queue)"]
     end
@@ -304,3 +304,13 @@ When integrating the Attachment Processor into your environment:
 - **Signatures Service:** Cryptographic signing provider
 - **Metastore Query Service:** Retrieves archived attachments via Elasticsearch
 - **Digital Service Platform:** HMRC PaaS hosting environment
+
+## Implementation references
+
+- [Service startup](../src/main/scala/uk/gov/hmrc/nonrep/attachment/server/NonrepMicroservice.scala)
+- [Configuration](../src/main/scala/uk/gov/hmrc/nonrep/attachment/server/ServiceConfig.scala)
+- [SQS client](../src/main/scala/uk/gov/hmrc/nonrep/attachment/service/Queue.scala)
+- [S3 client](../src/main/scala/uk/gov/hmrc/nonrep/attachment/service/Storage.scala)
+- [Glacier client](../src/main/scala/uk/gov/hmrc/nonrep/attachment/service/Glacier.scala)
+- [Signing client](../src/main/scala/uk/gov/hmrc/nonrep/attachment/service/Sign.scala)
+- [Metastore client](../src/main/scala/uk/gov/hmrc/nonrep/attachment/service/Update.scala)

@@ -37,6 +37,19 @@ Sample response:
 ```
 
 
+## Documentation workflow
+
+The [processor flow](documentation/processor-flowchart.md) and
+[microservice dependencies](documentation/microservice-dependencies.md) are maintained
+with the repository-local [attachment-documentation skill](.github/skills/attachment-documentation/SKILL.md).
+In Copilot with repository skills enabled, invoke `/attachment-documentation` to
+create, review, or refresh these documents, optionally specifying a changed area.
+Run `bash scripts/check-documentation.sh` for local structure and link checks;
+Mermaid syntax validation is a separate workflow step.
+The [maintenance instructions](.github/instructions/documentation.instructions.md)
+also guide updates to affected documentation alongside code changes; they are agent
+guidance, not automated CI enforcement.
+
 # Running the application
 
 To run locally:
