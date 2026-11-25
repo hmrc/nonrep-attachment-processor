@@ -1,10 +1,10 @@
 # Microservice Architecture - Attachment Processor
 
-## System Context
+## Purpose
 
 The **Attachment Processor** consumes queued attachment jobs, signs their contents, archives the resulting bundles, and updates the Metastore.
 
-## Architecture Diagram
+## Diagram
 
 ```mermaid
 flowchart LR
@@ -29,7 +29,7 @@ flowchart LR
 
 Arrows show which external service the processor uses, not the order of processing.
 
-## Service Dependencies
+## Interfaces and responsibilities
 
 | Dependency | Role |
 |---|---|
@@ -40,6 +40,8 @@ Arrows show which external service the processor uses, not the order of processi
 | Elasticsearch (Metastore) | Stores attachment metadata and archive references. |
 
 AWS SQS is the job queue, AWS S3 is object storage, and AWS Glacier is archive storage. Metadata is descriptive information about an attachment; the Metastore stores that information and the archive reference.
+
+## Boundaries
 
 The service provides monitoring information, error logs, health checks, and version checks. Jobs arrive through the queue rather than a user-facing submission interface.
 

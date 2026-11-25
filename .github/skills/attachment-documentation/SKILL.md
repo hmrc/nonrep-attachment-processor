@@ -1,47 +1,40 @@
 ---
 name: attachment-documentation
-description: "Create, review, or maintain this repository's attachment processor and microservice dependency documentation. Use for embedded Mermaid success and error flowcharts, API flows, dependency diagrams, and documentation updates following code changes."
+description: "Use when creating, updating, or reviewing the Mermaid documentation in documentation/ (attachment processor success and error flowcharts, microservice dependency architecture diagram) for this repository."
 ---
 
 # Attachment documentation workflow
 
 Documents live in `documentation/` with Mermaid embedded directly in the `.md` file (no separate `.mmd`). Update the existing files in place and use them as layout templates, not proof of behavior:
 
-| File | Diagram | Supporting sections |
+| File | Diagram | Sections (in order) |
 |---|---|---|
-| `processor-flowchart.md` | Separate successful and error `flowchart` blocks | Processing stages, Error outcomes, Implementation references |
-| `microservice-dependencies.md` | `flowchart LR` | Service dependencies, operational notes, Implementation references |
+| `processor-flowchart.md` | Separate successful and error `flowchart` blocks | Purpose, Successful flow, Checks and outcomes (ordered table), Error Flows, Error outcomes (table), Behaviour notes, Glossary (when needed), Implementation references |
+| `microservice-dependencies.md` | `flowchart LR` | Purpose, Diagram, Interfaces and responsibilities (table), Boundaries, Implementation references |
 
 All documentation filenames must be lowercase. Service/API flow documents end in `-flowchart.md`; dependency architecture documentation is always `microservice-dependencies.md`, the exception to that suffix rule. `documentation/` is relative to the repository root.
 
 ## Audience
 
-Write for QA, business analysts (BAs), and architects. Readers should understand the service's purpose, flow, decisions, success and failure outcomes, and dependency responsibilities without needing low-level developer knowledge.
+The documentation is used by QA, business analysts (BAs), and architects, not only developers. Readers must understand the flows without low-level developer knowledge.
 
 - Use plain language and explain necessary technical terms or acronyms.
 - Describe what happens and its observable consequences, not classes, methods, stream operators, internal types, or SDK mechanics.
-- Retain behavior that matters for testing and architecture, such as operation ordering, retries, message deletion, and partial completion. Explain these outcomes without implementation jargon.
-- Keep dependency documentation at system-context level with concise role descriptions. Omit configuration examples, buffer sizes, library versions, deployment commands, and other low-level developer detail unless explicitly requested.
-- Use Implementation references for traceability rather than copying source-level detail into the narrative. Deep code investigation is required for accuracy, but its detail does not all belong in the published documentation.
+- State checks and observable success/failure outcomes so QA can derive test cases; state rules and relevant limits so BAs can confirm requirements. This is a queue-driven processor: do not invent HTTP submission responses.
+- Explain dependencies by purpose and verified responsibility or ownership so architects can assess impact.
+- Keep code-level detail confined to Implementation references and explain necessary terms in a short Glossary. Omit configuration examples, buffer sizes, library versions, deployment commands, and tooling detail unless explicitly requested; put requested developer detail in a separate Technical details section.
 
 ## 1. Trace from code, not memory
 
 Run `git status --short` and read the existing documents. Preserve unrelated edits. For maintenance, inspect the requested changes and trace affected callers, helpers, and tests; ask for the comparison base if unclear.
 
-Start in `src/main/scala/uk/gov/hmrc/nonrep/attachment/`, then follow executed paths:
+Read, in order, under `src/main/scala/uk/gov/hmrc/nonrep/attachment/`:
 
-| Subject | Starting points |
-|---|---|
-| Pipeline order and successful-result metrics | `service/Processor.scala` |
-| Startup, application sink, and HTTP lifecycle | `server/NonrepMicroservice.scala`, `server/Routes.scala` |
-| SQS receive, parsing, and acknowledgement | `service/Queue.scala` |
-| S3 download and cleanup | `service/Storage.scala` |
-| ZIP extraction, metadata, and repacking | `service/Bundle.scala`, `app/zip/ZipUtils.scala` |
-| Signing requests, parallel branches, and response handling | `service/Sign.scala` |
-| Glacier archive operations and vault naming | `service/Glacier.scala` |
-| Metastore requests and AWS request signing | `service/Update.scala`, `service/RequestsSigner.scala` |
-| Error types and logging | `package.scala`, `utils/ErrorHandler.scala` |
-| Settings and observability | `server/ServiceConfig.scala`, `app/metrics/Prometheus.scala`, `src/main/resources/` |
+1. `service/Processor.scala` and `server/NonrepMicroservice.scala` - stage order, completion, and error reporting.
+2. `service/Queue.scala` and `service/Storage.scala` - job parsing, downloads, queue deletion, and original bundle cleanup.
+3. `service/Bundle.scala`, `app/zip/ZipUtils.scala`, and `service/Sign.scala` - bundle checks and parallel signing.
+4. `service/Glacier.scala`, `service/Update.scala`, and `service/RequestsSigner.scala` - archive and Metastore operations.
+5. `server/Routes.scala`, `server/ServiceConfig.scala`, `package.scala`, `utils/ErrorHandler.scala`, `app/metrics/Prometheus.scala`, and `src/main/resources/` - operational surfaces, settings, and error semantics.
 
 Use focused tests in `src/test/scala/uk/gov/hmrc/nonrep/attachment/` and `it/src/test/scala/uk/gov/hmrc/nonrep/attachment/` to clarify contracts. Search for shared helpers before assuming stage-specific behavior.
 
@@ -51,28 +44,21 @@ For each claim, identify its implementation source. Configuration or a dependenc
 
 Use fenced `mermaid` blocks with `flowchart` syntax, not `graph` or architecture-specific notation. Keep renderer-default styling: no custom `style`, `classDef`, or theme overrides unless explicitly requested.
 
-### Successful flow
-
-- Keep the primary diagram focused on the successful path, grouped into named phases such as Receive, Transform, Store and finalise, and Report.
-- Preserve actual operation ordering, parallel branches, and join requirements. Do not depict parallel signing as sequential calls.
-- Keep labels short and readable; use unique node IDs and quote labels containing punctuation. Prefer `flowchart TD` for processing order.
-
-### Error flows
-
-- Add separate embedded error diagrams under an Error flows heading in the same Markdown file. Split further by failure category only if it improves readability.
-- Show the failure trigger, skipped work, error reporting, and acknowledgement or persistence outcome.
-- Group failures only when subsequent handling is equivalent. Distinguish parse/download failures that request SQS deletion from failures that bypass deletion, and distinguish SQS deletion failure from S3 cleanup failure after acknowledgement.
-- Show failure of error-path cleanup itself where implemented. Distinguish errors carried as values from unhandled stream failures; do not imply every exception reaches the application sink.
-- State only implemented retry, redelivery, dead-letter, metric, or rollback behavior. Buffer sizes and concurrency limits are not retry counts. Completed external side effects are not automatically rolled back.
-- Put detailed causes and operational caveats in a compact outcomes table rather than long diagram labels.
+- Use `flowchart TD` for processing order, with phases Receive, Transform, Store and finalise, and Report.
+- Keep the successful stage order: receive job, read reference, download, unpack, sign attachment and metadata in parallel, join both signatures, create bundle, archive, update Metastore, delete queued job, clean up original bundle, report completion.
+- Keep node labels short; put explanation in ordered checks/outcomes tables and notes. Use distinct shapes for decisions, failure outcomes, and external systems where helpful.
+- Put separate error diagrams under `## Error Flows` in the same Markdown file. Show failure triggers, skipped work, reporting, and queue or storage outcomes.
+- Group failures only when subsequent handling is equivalent. Distinguish parse/download errors that request queue deletion, processing errors that bypass deletion, queue deletion failure, and original bundle cleanup failure after queue deletion. Include failure of error-path deletion itself.
+- Distinguish handled job errors from unexpected failures that stop processing. Do not imply all exceptions reach the same error handler.
+- Describe only implemented retries, redelivery, metrics, and rollback behavior. Concurrency limits are not retry counts; completed external actions are not automatically undone.
 
 ## 3. Architecture diagram conventions
 
-- Prefer a grouped `flowchart LR` overview separating the processor boundary from callers, external services, and infrastructure.
-- Point dependency arrows from the caller to the resource it calls, including resources polled by the processor. Explain that arrows show dependency direction, not execution order.
-- Keep ZIP helpers and stream stages inside the processor boundary; they are not separate microservices.
-- Verify protocols, operations, response handling, and conditional calls against connector code and startup wiring. Do not invent upstream producers, downstream consumers, scrapers, deployment guarantees, or retention policies.
-- Add an interface table for operations, purpose, conditions, and failure handling, plus relative links to relevant implementation files from the document.
+- Use `flowchart LR` with grouped boundaries for this microservice and its dependencies; include upstream callers only when verified.
+- Dependencies: SQS job queue, S3 original bundle storage, Signatures service, Glacier archive storage, and Elasticsearch Metastore. Verify executed calls before adding other services.
+- Point arrows from the caller to its dependency, including polled resources. Label arrows with purpose, not processing order.
+- Keep internal helpers inside the processor boundary; they are not separate microservices. Do not invent monitoring services, consumers, or retention guarantees.
+- Keep the interface table focused on purpose, responsibility, and relevant conditions. Use symbolic resource names rather than real endpoints.
 
 ## 4. Secrets
 
@@ -80,13 +66,9 @@ Never reproduce credentials, key digests, private payloads, account identifiers,
 
 ## 5. Validate
 
-1. Extract and validate every new or edited embedded Mermaid block with available Mermaid validation tooling. Use local/repository tooling; do not transmit private repository content to third-party services.
-2. Preview diagrams when a compatible renderer is available. Check label readability, phase boundaries, and crossing edges.
-3. If validation or preview is unavailable, requires sign-in, or fails, report the limitation explicitly. Do not claim a successful validation or install tooling without approval.
-4. Check Markdown fences, lowercase filenames, relative implementation links, and the presence of requested success, error, and dependency views. No standalone source comparison is needed for embedded-only documentation.
-5. Review diagrams and adjacent text against the traced implementation, including cleanup failures, parallel work, partial persistence, and error logging. Remove contradictory claims in the sections being updated. Check that QA, BAs, and architects can understand the flows and outcomes without low-level developer knowledge.
-6. Run `scripts/check-documentation.sh`, then `git diff --check` and review the final diff. The script checks structure and links, not Mermaid syntax or implementation correctness. Documentation-only changes do not require Scala builds or application tests; code changes still require their normal targeted validation.
-7. Summarize changed documents and checks, with any unresolved evidence or validation limitations. Do not commit unless requested.
+1. Validate every new or edited Mermaid block with local/repository tooling and preview if available. Do not transmit private content to third-party services. Report unavailable or failed validation; do not install tooling without approval or claim an unperformed check passed.
+2. Run `scripts/check-documentation.sh` for structure and links; it does not validate Mermaid syntax or implementation correctness.
+3. Run `git diff --check`, review accuracy and audience readability, and summarize changes and validation limitations. Documentation-only work does not need application tests. Do not commit unless requested.
 
 ## 6. Maintain
 

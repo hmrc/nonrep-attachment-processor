@@ -1,12 +1,12 @@
 # Attachment Processor Flow
 
-## Overview
+## Purpose
 
 The **Attachment Processor** takes attachment jobs from a queue, signs the attachment and its descriptive information, archives the signed bundle, and records where it is stored.
 
 An attachment **bundle** is a ZIP file containing the attachment and its **metadata** (descriptive information). **AWS SQS** holds queued jobs, **AWS S3** holds original bundles, **AWS Glacier** stores archived bundles, and the **Metastore** records metadata and archive references.
 
-## Processing Pipeline
+## Successful flow
 
 The diagram shows the successful path grouped into four phases. Error outcomes and queued job deletion are explained below.
 
@@ -44,14 +44,23 @@ flowchart TD
     deleteBundle --> duration
 ```
 
-## Processing Stages
+## Checks and outcomes
 
-| Phase | What happens | Successful outcome |
+The steps below follow processing order. Attachment and metadata signing run in parallel.
+
+| Step | Action or check | Successful outcome |
 |---|---|---|
-| Receive | Read the queued job and download the referenced original bundle. | The original bundle is available for transformation. |
-| Transform | Unpack the bundle, sign the attachment and metadata in parallel, and create a new bundle when both signatures succeed. | A signed bundle is ready for archiving. |
-| Store and finalise | Archive the signed bundle, record its archive reference in the Metastore, delete the queued job, then remove the original bundle. | The archive is recorded and the original job and bundle are removed. |
-| Report | Record elapsed processing time and log completion. | Successful processing is recorded. |
+| 1. Receive job | Read a job from the queue. | A job is available for processing. |
+| 2. Read job details | Read the message and its reference to the original bundle. | The bundle to download is identified. |
+| 3. Download | Retrieve the referenced bundle from S3. | The original bundle is available. |
+| 4. Unpack | Extract the required attachment and metadata; report a failure if either cannot be read or is missing. | Both contents are ready for signing. |
+| 5. Sign | Sign the attachment and metadata in parallel; both must succeed. | Both signed contents are available. |
+| 6. Create bundle | Package the signed contents into a new bundle. | The signed bundle is ready for archiving. |
+| 7. Archive | Store the signed bundle in Glacier. | An archive reference is returned. |
+| 8. Update Metastore | Record attachment metadata and the archive reference. | The archived attachment is recorded. |
+| 9. Delete queued job | Remove the job after the Metastore update succeeds. | The queued job is deleted. |
+| 10. Clean up original | Remove the original S3 bundle after the queued job is deleted. | The original bundle is removed. |
+| 11. Report | Record elapsed processing time and log completion. | Successful processing is recorded. |
 
 On the successful path, queue deletion follows the Metastore update. The service also attempts queue deletion for unreadable job messages or failed bundle downloads, as shown below.
 
@@ -89,7 +98,7 @@ flowchart TD
 | Queue deletion after Metastore update | Successful deletion is not confirmed. | The archive and Metastore update have completed; original bundle cleanup is skipped. |
 | Original bundle cleanup | The queued job has already been deleted. | The archive and Metastore update have completed; the cleanup failure is logged. |
 
-### Important outcomes for testing
+## Behaviour notes
 
 - A failed job is not always retained: unreadable messages and failed downloads request queue deletion.
 - A job that is not deleted may become available again, depending on queue settings. This is not a guarantee of successful retry.
@@ -97,7 +106,7 @@ flowchart TD
 - Completed actions are not automatically undone. For example, if the Metastore update fails after archiving, the archive has already been created.
 - The processor logs handled errors; it does not itself move failed jobs to a separate failure queue. Unexpected failures that stop processing are reported separately.
 
-## Service visibility
+### Service visibility
 
 Health checks indicate whether attachment processing is still running; version checks identify the deployed service version. These checks do not prove that every job succeeded or that every dependency is available.
 
