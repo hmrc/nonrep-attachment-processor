@@ -1,16 +1,18 @@
 ---
 name: attachment-documentation
-description: "Use when creating, updating, or reviewing the Mermaid documentation in documentation/ (attachment processor success and error flowcharts, microservice dependency architecture diagram) for this repository."
+description: "Use when creating, updating, or reviewing the Mermaid documentation in documentation/ (attachment processor success and error flowcharts, microservice dependency architecture diagram) and OpenAPI specifications for this repository."
 ---
 
 # Attachment documentation workflow
 
-Documents live in `documentation/` with Mermaid embedded directly in the `.md` file (no separate `.mmd`). Update the existing files in place and use them as layout templates, not proof of behavior:
+Documents live in `documentation/` with Mermaid embedded directly in the `.md` file (no separate `.mmd`) and OpenAPI specs in YAML. Update the existing files in place and use them as layout templates, not proof of behavior:
 
-| File | Diagram | Sections (in order) |
+| File | Type | Sections (in order) |
 |---|---|---|
-| `processor-flowchart.md` | Separate successful and error `flowchart` blocks | Purpose, Successful flow, Checks and outcomes (ordered table), Error Flows, Error outcomes (table), Behaviour notes, Glossary (when needed), Implementation references |
-| `microservice-dependencies.md` | `flowchart LR` | Purpose, Diagram, Interfaces and responsibilities (table), Boundaries, Implementation references |
+| `processor-flowchart.md` | Mermaid (Separate successful and error `flowchart` blocks) | Purpose, Successful flow, Checks and outcomes (ordered table), Error Flows, Error outcomes (table), Behaviour notes, Glossary (when needed), Implementation references |
+| `microservice-dependencies.md` | Mermaid (`flowchart LR`) | Purpose, Diagram, Interfaces and responsibilities (table), Boundaries, Implementation references |
+| `specs/openapi.yaml` | OpenAPI 3.0.3 | Service description, management endpoints (ping, version, metrics) with responses |
+| `specs/attachment-bundle.yaml` | Schema (OpenAPI) | Attachment bundle structure, nested components, and required fields |
 
 All documentation filenames must be lowercase. Service/API flow documents end in `-flowchart.md`; dependency architecture documentation is always `microservice-dependencies.md`, the exception to that suffix rule. `documentation/` is relative to the repository root.
 
@@ -30,11 +32,12 @@ Run `git status --short` and read the existing documents. Preserve unrelated edi
 
 Read, in order, under `src/main/scala/uk/gov/hmrc/nonrep/attachment/`:
 
-1. `service/Processor.scala` and `server/NonrepMicroservice.scala` - stage order, completion, and error reporting.
-2. `service/Queue.scala` and `service/Storage.scala` - job parsing, downloads, queue deletion, and original bundle cleanup.
-3. `service/Bundle.scala`, `app/zip/ZipUtils.scala`, and `service/Sign.scala` - bundle checks and parallel signing.
-4. `service/Glacier.scala`, `service/Update.scala`, and `service/RequestsSigner.scala` - archive and Metastore operations.
-5. `server/Routes.scala`, `server/ServiceConfig.scala`, `package.scala`, `utils/ErrorHandler.scala`, `app/metrics/Prometheus.scala`, and `src/main/resources/` - operational surfaces, settings, and error semantics.
+1. `server/Routes.scala` – HTTP route definitions, response shapes, and status codes.
+2. `service/Processor.scala` and `server/NonrepMicroservice.scala` - stage order, completion, and error reporting.
+3. `service/Queue.scala` and `service/Storage.scala` - job parsing, downloads, queue deletion, and original bundle cleanup.
+4. `service/Bundle.scala`, `app/zip/ZipUtils.scala`, and `service/Sign.scala` - bundle checks and parallel signing.
+5. `service/Glacier.scala`, `service/Update.scala`, and `service/RequestsSigner.scala` - archive and Metastore operations.
+6. `server/ServiceConfig.scala`, `package.scala`, `utils/ErrorHandler.scala`, `app/metrics/Prometheus.scala`, and `src/main/resources/` - operational surfaces, settings, and error semantics.
 
 Use focused tests in `src/test/scala/uk/gov/hmrc/nonrep/attachment/` and `it/src/test/scala/uk/gov/hmrc/nonrep/attachment/` to clarify contracts. Search for shared helpers before assuming stage-specific behavior.
 
@@ -67,8 +70,9 @@ Never reproduce credentials, key digests, private payloads, account identifiers,
 ## 5. Validate
 
 1. Validate every new or edited Mermaid block with local/repository tooling and preview if available. Do not transmit private content to third-party services. Report unavailable or failed validation; do not install tooling without approval or claim an unperformed check passed.
-2. Run `scripts/check-documentation.sh` for structure and links; it does not validate Mermaid syntax or implementation correctness.
-3. Run `git diff --check`, review accuracy and audience readability, and summarize changes and validation limitations. Documentation-only work does not need application tests. Do not commit unless requested.
+2. For OpenAPI specs, verify that YAML is well-formed (check with `yamllint` or equivalent if available) and that all `$ref` paths exist and are correct. Confirm endpoint descriptions match the actual route implementation.
+3. Run `scripts/check-documentation.sh` for structure and links; it does not validate Mermaid syntax, OpenAPI schema, or implementation correctness.
+4. Run `git diff --check`, review accuracy and audience readability, and summarize changes and validation limitations. Documentation-only work does not need application tests. Do not commit unless requested.
 
 ## 6. Maintain
 

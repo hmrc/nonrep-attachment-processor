@@ -1,25 +1,28 @@
 ---
-description: "Maintain attachment processing and dependency documentation alongside changes to service behavior, configuration, and tests."
-applyTo: "src/main/scala/uk/gov/hmrc/nonrep/attachment/**,src/main/resources/**,src/test/scala/uk/gov/hmrc/nonrep/attachment/**,it/src/test/scala/uk/gov/hmrc/nonrep/attachment/**,documentation/**"
+description: "Use when changing routes, attachment limits, processing flows, config, or backend integration so the service documentation stays in sync."
+applyTo: "src/main/scala/uk/gov/hmrc/nonrep/attachment/**/{Routes,Flows,AttachmentProcessor,ProcessorConfig}.scala,src/main/resources/application.conf,documentation/**"
 ---
 
 # Keep documentation in sync
 
-When a change affects pipeline ordering, API contracts, external calls, message acknowledgement, cleanup, error handling, retry behavior, configuration, or observability, update the directly affected sections of the canonical documentation in the same change:
+The documents in [documentation/](../../documentation) describe the attachment-processing API, processing flow and service dependencies.
 
-- `documentation/processor-flowchart.md`
-- `documentation/microservice-dependencies.md`
+When asked to create service documentation, create or update only:
 
-Follow the repository-local workflow in [attachment-documentation](../skills/attachment-documentation/SKILL.md). For refactors or test-only changes that do not change documented behavior, do not rewrite documentation unnecessarily.
+- One Markdown flowchart file per API, with Mermaid embedded in the file.
+- `documentation/microservice-dependencies.md`, with the Mermaid dependency architecture embedded.
+- `documentation/specs/openapi.yaml`, with management endpoint specifications.
+- `documentation/specs/attachment-bundle.yaml`, with the attachment bundle schema.
+
+Do not create any other documentation files, including separate Mermaid sources, indexes, summaries or ADRs. Reuse existing files rather than duplicating them.
+
+When your change alters any of the following, update the matching document in the same change:
 
 | Change | Update |
 |---|---|
-| Pipeline order, parsing, signing, acknowledgement, cleanup, or error handling | Successful and error diagrams and notes in `processor-flowchart.md` |
-| Routes, responses, limits, defaults, or observability | Relevant processor flow notes |
-| Storage, queue, signing, Metastore, or other external integrations | `microservice-dependencies.md` and affected processor flow sections |
+| Routes, headers or responses in `Routes.scala` | Relevant flowchart notes and OpenAPI specification |
+| Processing stages in `Flows.scala` or `AttachmentProcessor.scala` | Relevant API flowcharts and attachment bundle schema |
+| Supported formats, limits or processing configuration | Relevant API flowcharts, behaviour notes, OpenAPI specification and attachment bundle schema |
+| New downstream or upstream services | Microservice dependency document |
 
-Then run `scripts/check-documentation.sh` and `git diff --check`. Update Implementation references when files move.
-
-Embed Mermaid flowcharts in Markdown only, with separate successful and error-flow diagrams and default styling. Use lowercase filenames, `-flowchart.md` for service/API flow documents, and the fixed `microservice-dependencies.md` name for dependency architecture.
-
-Verify claims against executed code, preserve unrelated edits, and update diagrams and adjacent explanations together. Validate each edited Mermaid block; explicitly report unavailable or failed validation rather than claiming success. Do not use existing prose as proof of retries, metrics, dead-letter handling, or rollback guarantees.
+Never copy API credentials, bucket names, service URLs, or other secret or environment-specific values from `application.conf` into documentation.
