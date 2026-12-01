@@ -27,7 +27,7 @@ lazy val root = (project in file(".")).
     inThisBuild(List(
       organization := "uk.gov",
       majorVersion := 0,
-      scalaVersion := "3.8.3"
+      scalaVersion := "3.8.4"
     )),
     buildInfoKeys := Seq[BuildInfoKey](name, version, scalaVersion, sbtVersion),
     buildInfoPackage := "uk.gov.hmrc.nonrep",
