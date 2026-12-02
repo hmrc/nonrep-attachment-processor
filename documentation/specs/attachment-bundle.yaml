@@ -1,0 +1,36 @@
+type: object
+description: |
+  Attachment bundle containing the original attachment file, metadata, and their signed counterparts.
+  
+  The bundle is a ZIP file with the following structure:
+  - `attachment.data` – original attachment bytes
+  - `signed-attachment.p7m` – CAdES signature of the attachment
+  - `metadata.json` – JSON metadata describing the attachment (business event, retention, etc.)
+  - `signed-metadata.p7m` – CAdES signature of the metadata
+
+  After successful processing, the signed bundle is archived in Glacier and the original
+  bundle is deleted from S3. The archive reference and processing outcome are recorded in
+  the Metastore.
+required:
+  - attachmentId
+  - originalKey
+properties:
+  attachmentId:
+    type: string
+    description: Unique attachment identifier.
+  originalKey:
+    type: string
+    description: S3 object key of the original bundle to be processed.
+  businessId:
+    type: string
+    description: Business identifier or classification for the attachment.
+  notableEvent:
+    type: string
+    description: Business event type (e.g., vat-registration, alcohol-duties-return).
+  retentionPeriod:
+    type: integer
+    description: Number of years to retain this attachment before deletion eligibility.
+  submissionId:
+    type: string
+    nullable: true
+    description: Optional correlation ID with upstream submission systems.
