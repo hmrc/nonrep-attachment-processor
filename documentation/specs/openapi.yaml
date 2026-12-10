@@ -1,0 +1,210 @@
+openapi: 3.0.3
+info:
+  title: NRS Attachment Processor API
+  version: 1.0.0
+  description: |
+    Queue-driven microservice for processing NRS attachments.
+    
+    The primary interface is SQS: jobs arrive in a queue with references to original bundles stored in S3.
+    The service does not expose HTTP endpoints for job submission. The management endpoints below are for
+    service health and observability only. This specification version is not the service build version.
+paths:
+  /attachment-processor/ping:
+    get:
+      operationId: attachmentProcessorPing
+      summary: Check service reachability
+      description: |
+        Returns 200 OK while the service is processing jobs, or 500 if processing has completed.
+      responses:
+        '200':
+          $ref: '#/components/responses/Pong'
+        '500':
+          $ref: '#/components/responses/ProcessingFinished'
+  /ping:
+    get:
+      operationId: ping
+      summary: Check service reachability
+      description: |
+        Returns 200 OK while the service is processing jobs, or 500 if processing has completed.
+      responses:
+        '200':
+          $ref: '#/components/responses/Pong'
+        '500':
+          $ref: '#/components/responses/ProcessingFinished'
+  /attachment-processor/version:
+    get:
+      operationId: getVersion
+      summary: Get the service build version
+      description: The trailing-slash variant is also accepted.
+      responses:
+        '200':
+          $ref: '#/components/responses/Version'
+  /version:
+    get:
+      operationId: versionDirect
+      summary: Get the service build version (alternative path)
+      responses:
+        '200':
+          $ref: '#/components/responses/Version'
+  /metrics:
+    get:
+      operationId: metrics
+      summary: Get Prometheus metrics
+      description: |
+        Exposes Prometheus format metrics for job processing, queue operations, and external service calls.
+        This endpoint is included for observability and is not part of the job processing contract.
+      responses:
+        '200':
+          description: Prometheus format metrics.
+          content:
+            text/plain:
+              schema:
+                type: string
+                format: binary
+                description: Prometheus text-format metrics.
+components:
+  responses:
+    Pong:
+      description: Service is reachable and processing.
+      content:
+        text/plain:
+          schema:
+            type: string
+            example: 'pong'
+    ProcessingFinished:
+      description: Service has completed processing all jobs.
+      content:
+        text/plain:
+          schema:
+            type: string
+            example: 'Processing of attachments is finished'
+    Version:
+      description: Service build version.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BuildVersion'
+  schemas:
+    BuildVersion:
+      type: object
+      required:
+        - version
+      properties:
+        version:
+          type: string
+          description: The service build version.
+          example: '0.71.0-SNAPSHOT'
+    AttachmentInfo:
+      type: object
+      description: |
+        Core metadata for an attachment in the processing pipeline.
+        Used internally to track processing state across pipeline stages.
+      required:
+        - attachmentId
+        - message
+        - s3ObjectKey
+      properties:
+        attachmentId:
+          type: string
+          description: Unique identifier for this attachment in the processing batch.
+        message:
+          type: string
+          description: Status message or operational note.
+        s3ObjectKey:
+          type: string
+          description: S3 object key where the original attachment bundle is stored.
+        notableEvent:
+          type: string
+          default: 'vat-registration'
+          description: Business event classification for the attachment.
+        submissionId:
+          type: string
+          nullable: true
+          description: Optional submission identifier for correlation with upstream systems.
+        processingStart:
+          type: integer
+          format: int64
+          description: Processing start time in nanoseconds (Unix epoch).
+        attachmentSize:
+          type: integer
+          format: int64
+          nullable: true
+          description: Size in bytes of the original attachment, available after download.
+    AttachmentError:
+      type: object
+      description: |
+        Error encountered during attachment processing.
+        Errors are classified by severity (ERROR or WARN) and may trigger queue deletion or additional retry handling.
+      discriminator:
+        propertyName: type
+        mapping:
+          MessageWithDelete: '#/components/schemas/ErrorMessageWithDeleteSQSMessage'
+          Message: '#/components/schemas/ErrorMessage'
+    ErrorMessageWithDeleteSQSMessage:
+      allOf:
+        - $ref: '#/components/schemas/AttachmentError'
+        - type: object
+          required:
+            - type
+            - messageId
+            - message
+            - severity
+          properties:
+            type:
+              const: MessageWithDelete
+            messageId:
+              type: string
+              description: SQS message ID for the queued job that failed.
+            message:
+              type: string
+              description: Human-readable error message.
+            optThrowable:
+              type: string
+              nullable: true
+              description: Optional exception stack trace (not for external consumption).
+            severity:
+              $ref: '#/components/schemas/Severity'
+    ErrorMessage:
+      allOf:
+        - $ref: '#/components/schemas/AttachmentError'
+        - type: object
+          required:
+            - type
+            - message
+            - severity
+          properties:
+            type:
+              const: Message
+            message:
+              type: string
+              description: Human-readable error message.
+            optThrowable:
+              type: string
+              nullable: true
+              description: Optional exception stack trace (not for external consumption).
+            severity:
+              $ref: '#/components/schemas/Severity'
+    Severity:
+      type: string
+      enum:
+        - ERROR
+        - WARN
+      description: Error severity level. ERROR triggers pipeline termination; WARN is logged but processing may continue.
+    ArchivedAttachment:
+      type: object
+      description: |
+        Successfully archived attachment reference.
+        Records where the signed, archived bundle is stored.
+      required:
+        - info
+        - archiveId
+        - vaultName
+      properties:
+        info:
+          $ref: '#/components/schemas/AttachmentInfo'
+        archiveId:
+          type: string
+          description: Glacier archive ID for the signed bundle.
+        vaultName:
+          type: string
+          description: Glacier vault name where the archive is stored.
